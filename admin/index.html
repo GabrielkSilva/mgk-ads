@@ -32,9 +32,10 @@
   .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#262b38; color:var(--mute); margin-right:4px; }
   .pill.on { background:#14532d; color:#bbf7d0; }
   .slots { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  .slot { border:1px dashed var(--line); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .slot { min-width:0; border:1px dashed var(--line); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
   .slot .prev { height:120px; border-radius:8px; background:#0c0e13 center/contain no-repeat; }
   .slot b { font-size:13px; }
+  .slot input[type=file] { width:100%; }
   .bar { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
   #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#262b38; border:1px solid var(--line); padding:10px 16px; border-radius:10px; display:none; z-index:10; }
   #gate { max-width:460px; margin:80px auto; }
@@ -79,7 +80,7 @@
   <form method="dialog" id="form">
     <h2 style="margin-top:0" id="dlgTitle">Campaign</h2>
     <div class="row">
-      <label>Name<input name="name" required placeholder="Mergebound spring"></label>
+      <label>Name<input name="cname" required placeholder="Mergebound spring"></label>
       <label>Promoted game (slug)<input name="game" required list="games" placeholder="mergebound"></label>
       <label>Weight<input name="weight" type="number" min="0" step="1" value="1"></label>
       <label class="inline"><input type="checkbox" name="active" checked> Active</label>
@@ -172,7 +173,7 @@ function openEditor(i) {
   editing = i; const c = i == null ? { active: true, weight: 1 } : feed.campaigns[i]; draft = { ...c };
   const f = $("#form");
   $("#dlgTitle").textContent = i == null ? "New campaign" : "Edit campaign"; $("#del").hidden = i == null;
-  f.name.value = c.name || ""; f.game.value = c.game || ""; f.weight.value = c.weight ?? 1; f.active.checked = c.active !== false;
+  f.cname.value = c.name || ""; f.game.value = c.game || ""; f.weight.value = c.weight ?? 1; f.active.checked = c.active !== false;
   f.link.value = c.link || ""; f.cta.value = c.cta || ""; f.hosts.value = (c.hosts || []).join(", "); f.start.value = c.start || ""; f.end.value = c.end || "";
   const fm = c.formats && c.formats.length ? c.formats : ["banner", "interstitial", "rewarded"];
   for (const k of ["banner", "interstitial", "rewarded"]) f["f_" + k].checked = fm.includes(k);
@@ -205,7 +206,7 @@ async function upload(slot, file, info) {
     const { blob, ext, w, h } = await toWebp(file);
     if (blob.size > 1024 * 1024) throw new Error("image over 1 MB after compression");
     const bytes = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    const id = draft.id || slugify(($("#form").name.value || $("#form").game.value || "campaign"));
+    const id = draft.id || slugify(($("#form").cname.value || $("#form").game.value || "campaign"));
     const path = "img/" + id + "-" + slot + "-" + Date.now().toString(36) + "." + ext;
     await gh("/contents/" + path, { method: "PUT", body: JSON.stringify({ message: "ads: upload " + path, content: btoa(bin), branch: repo.branch }) });
     draft[slot] = path; draft["_" + slot] = URL.createObjectURL(blob); renderSlots();
@@ -215,7 +216,7 @@ async function upload(slot, file, info) {
 $("#form").addEventListener("submit", (ev) => {
   if (ev.submitter && ev.submitter.value !== "ok") return;
   const f = $("#form");
-  const c = { ...draft, name: f.name.value.trim(), game: slugify(f.game.value), weight: Math.max(0, +f.weight.value || 0), active: f.active.checked,
+  const c = { ...draft, name: f.cname.value.trim(), game: slugify(f.game.value), weight: Math.max(0, +f.weight.value || 0), active: f.active.checked,
     link: f.link.value.trim(), cta: f.cta.value.trim() || undefined, hosts: csv(f.hosts.value), start: f.start.value || undefined, end: f.end.value || undefined,
     formats: ["banner", "interstitial", "rewarded"].filter((k) => f["f_" + k].checked) };
   for (const k of Object.keys(c)) if (k.startsWith("_") || c[k] === undefined || (Array.isArray(c[k]) && !c[k].length)) delete c[k];
