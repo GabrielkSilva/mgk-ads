@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "enabled": true,
+  "rewardedSec": 5,
+  "closeSec": 3,
+  "campaigns": []
+}

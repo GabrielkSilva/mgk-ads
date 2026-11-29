@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Magikon house ads</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1117; --card:#181b24; --line:#2a2f3c; --mute:#8b93a7; --text:#e8ebf2; --acc:#7c5cff; --ok:#22c55e; --bad:#ef4444; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
+  header h1 { font-size:16px; margin:0; flex:1; }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+  .row > label { flex:1 1 180px; }
+  label { display:flex; flex-direction:column; gap:4px; color:var(--mute); font-size:12px; }
+  label.inline { flex-direction:row; align-items:center; gap:6px; color:var(--text); font-size:14px; flex:0 0 auto; }
+  input, select { background:#0c0e13; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; min-width:0; }
+  input[type=checkbox] { width:16px; height:16px; accent-color:var(--acc); }
+  button { background:#262b38; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  button:hover { border-color:#3d4456; }
+  button.primary { background:var(--acc); border-color:var(--acc); }
+  button.danger { color:#fca5a5; }
+  button:disabled { opacity:.5; cursor:default; }
+  .muted { color:var(--mute); }
+  .list { display:grid; gap:10px; }
+  .camp { display:grid; grid-template-columns:120px 1fr auto; gap:14px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .camp.off { opacity:.55; }
+  .thumb { width:120px; height:68px; border-radius:8px; background:#0c0e13 center/contain no-repeat; border:1px solid var(--line); }
+  .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#262b38; color:var(--mute); margin-right:4px; }
+  .pill.on { background:#14532d; color:#bbf7d0; }
+  .slots { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .slot { border:1px dashed var(--line); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .slot .prev { height:120px; border-radius:8px; background:#0c0e13 center/contain no-repeat; }
+  .slot b { font-size:13px; }
+  .bar { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#262b38; border:1px solid var(--line); padding:10px 16px; border-radius:10px; display:none; z-index:10; }
+  #gate { max-width:460px; margin:80px auto; }
+  dialog { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:14px; width:min(860px,95vw); padding:20px; }
+  dialog::backdrop { background:#000a; }
+  @media (max-width:700px) { .slots { grid-template-columns:1fr; } .camp { grid-template-columns:80px 1fr; } .camp .acts { grid-column:1/-1; } .thumb { width:80px; height:45px; } }
+</style>
+</head>
+<body>
+<header><h1>Magikon house ads</h1><span id="who" class="muted"></span><button id="lock" hidden>Lock</button></header>
+
+<div id="gate" class="card" hidden>
+  <h2 style="margin-top:0">Enter the dashboard key</h2>
+  <p class="muted">A GitHub fine-grained token with <b>Contents: read and write</b> on this repo only. It stays in this browser.</p>
+  <div class="row"><label>Key<input id="key" type="password" autocomplete="off" placeholder="github_pat_..."></label></div>
+  <details style="margin-top:10px"><summary class="muted">Repo</summary>
+    <div class="row" style="margin-top:8px"><label>Owner<input id="owner"></label><label>Repo<input id="repo"></label><label>Branch<input id="branch" value="main"></label></div>
+  </details>
+  <div class="bar"><button class="primary" id="enter">Open</button></div>
+  <p id="gateErr" style="color:var(--bad)"></p>
+</div>
+
+<main id="app" hidden>
+  <section class="card">
+    <div class="row">
+      <label class="inline"><input type="checkbox" id="sEnabled"> House ads on</label>
+      <label>Rewarded runs (s)<input id="sRewarded" type="number" min="0" max="30"></label>
+      <label>Interstitial close after (s)<input id="sClose" type="number" min="0" max="15"></label>
+      <label style="flex:2 1 260px">Games with no house ads (slugs, comma)<input id="sOff" placeholder="nightfall, coinhop"></label>
+    </div>
+  </section>
+  <div class="row" style="margin-bottom:12px; align-items:center">
+    <h2 style="margin:0; flex:1; font-size:16px">Campaigns <span id="count" class="muted"></span></h2>
+    <button id="add">New campaign</button>
+    <button class="primary" id="save">Publish</button>
+  </div>
+  <div id="list" class="list"></div>
+  <p class="muted" style="margin-top:16px">Publish commits <code>ads.json</code>. GitHub Pages serves it in about a minute; games refresh their copy every 6 hours (new installs at once). Taps open the campaign link: use a short link to count clicks.</p>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2 style="margin-top:0" id="dlgTitle">Campaign</h2>
+    <div class="row">
+      <label>Name<input name="name" required placeholder="Mergebound spring"></label>
+      <label>Promoted game (slug)<input name="game" required list="games" placeholder="mergebound"></label>
+      <label>Weight<input name="weight" type="number" min="0" step="1" value="1"></label>
+      <label class="inline"><input type="checkbox" name="active" checked> Active</label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label style="flex:3 1 300px">Link (short link)<input name="link" required type="url" placeholder="https://..."></label>
+      <label>Button text<input name="cta" placeholder="Play"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Shown in games (slugs, empty = all)<input name="hosts" placeholder=""></label>
+      <label>Start<input name="start" type="date"></label>
+      <label>End<input name="end" type="date"></label>
+    </div>
+    <div class="row" style="margin-top:10px; gap:18px">
+      <span class="muted">Formats:</span>
+      <label class="inline"><input type="checkbox" name="f_banner" checked> Banner</label>
+      <label class="inline"><input type="checkbox" name="f_interstitial" checked> Interstitial</label>
+      <label class="inline"><input type="checkbox" name="f_rewarded" checked> Rewarded</label>
+    </div>
+    <div class="slots" style="margin-top:14px" id="slots"></div>
+    <div class="bar"><button type="button" class="danger" id="del">Delete</button><span style="flex:1"></span><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok" id="ok">Done</button></div>
+  </form>
+</dialog>
+<datalist id="games"></datalist>
+<div id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const SLOTS = [
+  { key: "banner", label: "Banner", hint: "320x50 or 728x90" },
+  { key: "portrait", label: "Fullscreen portrait", hint: "1080x1920" },
+  { key: "landscape", label: "Fullscreen landscape", hint: "1920x1080" },
+];
+const store = { get key() { return localStorage.getItem("mgk-ads-key") || ""; }, set key(v) { v ? localStorage.setItem("mgk-ads-key", v) : localStorage.removeItem("mgk-ads-key"); } };
+let repo = JSON.parse(localStorage.getItem("mgk-ads-repo") || "null") || guessRepo();
+let feed = null, sha = null, dirty = false, editing = null, draft = null;
+
+function guessRepo() {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  return { owner: m ? m[1] : "GabrielkSilva", repo: m ? location.pathname.split("/")[1] || "mgk-ads" : "mgk-ads", branch: "main" };
+}
+function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), ms); }
+const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const unb64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
+const raw = (p) => /^https?:/.test(p) ? p : "https://raw.githubusercontent.com/" + repo.owner + "/" + repo.repo + "/" + repo.branch + "/" + p;
+const csv = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+
+async function gh(path, opt = {}) {
+  const r = await fetch("https://api.github.com/repos/" + repo.owner + "/" + repo.repo + path, {
+    ...opt, headers: { Authorization: "Bearer " + store.key, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opt.headers || {}) } });
+  if (!r.ok) { const e = new Error((await r.json().catch(() => ({}))).message || r.statusText); e.status = r.status; throw e; }
+  return r.status === 204 ? null : r.json();
+}
+async function load() {
+  const f = await gh("/contents/ads.json?ref=" + encodeURIComponent(repo.branch) + "&t=" + Date.now());
+  sha = f.sha; feed = JSON.parse(unb64(f.content));
+  feed.campaigns ||= []; dirty = false; render();
+}
+
+function render() {
+  $("#sEnabled").checked = feed.enabled !== false;
+  $("#sRewarded").value = feed.rewardedSec ?? 5; $("#sClose").value = feed.closeSec ?? 3; $("#sOff").value = (feed.off || []).join(", ");
+  $("#count").textContent = "(" + feed.campaigns.filter((c) => c.active).length + " active / " + feed.campaigns.length + ")";
+  $("#games").replaceChildren(...[...new Set(feed.campaigns.map((c) => c.game))].map((g) => Object.assign(document.createElement("option"), { value: g })));
+  const list = $("#list"); list.replaceChildren();
+  if (!feed.campaigns.length) list.append(Object.assign(document.createElement("p"), { className: "muted", textContent: "No campaigns yet." }));
+  feed.campaigns.forEach((c, i) => {
+    const row = document.createElement("div"); row.className = "camp" + (c.active ? "" : " off");
+    const th = document.createElement("div"); th.className = "thumb"; const art = c.landscape || c.portrait || c.banner; if (art) th.style.backgroundImage = "url(" + JSON.stringify(raw(art)) + ")";
+    const info = document.createElement("div");
+    const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = c.name || c.id;
+    const s = document.createElement("div"); s.className = "muted"; s.textContent = c.game + " · " + c.link + (c.end ? " · until " + c.end : "");
+    const p = document.createElement("div"); p.style.marginTop = "4px";
+    const fm = c.formats && c.formats.length ? c.formats : ["banner", "interstitial", "rewarded"];
+    for (const f of ["banner", "interstitial", "rewarded"]) { const ok = fm.includes(f) && (f === "banner" ? c.banner : c.portrait || c.landscape); p.append(Object.assign(document.createElement("span"), { className: "pill" + (ok ? " on" : ""), textContent: f })); }
+    p.append(Object.assign(document.createElement("span"), { className: "pill", textContent: "weight " + (c.weight ?? 1) }));
+    if (c.hosts && c.hosts.length) p.append(Object.assign(document.createElement("span"), { className: "pill", textContent: "only " + c.hosts.join(", ") }));
+    info.append(t, s, p);
+    const acts = document.createElement("div"); acts.className = "acts row";
+    const tog = document.createElement("button"); tog.textContent = c.active ? "Pause" : "Resume"; tog.onclick = () => { c.active = !c.active; touch(); render(); };
+    const ed = document.createElement("button"); ed.textContent = "Edit"; ed.onclick = () => openEditor(i);
+    acts.append(tog, ed); row.append(th, info, acts); list.append(row);
+  });
+  $("#save").textContent = dirty ? "Publish changes" : "Publish";
+}
+function touch() { dirty = true; $("#save").textContent = "Publish changes"; }
+
+function slugify(s) { return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "campaign"; }
+function openEditor(i) {
+  editing = i; const c = i == null ? { active: true, weight: 1 } : feed.campaigns[i]; draft = { ...c };
+  const f = $("#form");
+  $("#dlgTitle").textContent = i == null ? "New campaign" : "Edit campaign"; $("#del").hidden = i == null;
+  f.name.value = c.name || ""; f.game.value = c.game || ""; f.weight.value = c.weight ?? 1; f.active.checked = c.active !== false;
+  f.link.value = c.link || ""; f.cta.value = c.cta || ""; f.hosts.value = (c.hosts || []).join(", "); f.start.value = c.start || ""; f.end.value = c.end || "";
+  const fm = c.formats && c.formats.length ? c.formats : ["banner", "interstitial", "rewarded"];
+  for (const k of ["banner", "interstitial", "rewarded"]) f["f_" + k].checked = fm.includes(k);
+  renderSlots(); $("#dlg").showModal();
+}
+function renderSlots() {
+  const box = $("#slots"); box.replaceChildren();
+  for (const s of SLOTS) {
+    const d = document.createElement("div"); d.className = "slot";
+    const head = document.createElement("div"); head.innerHTML = "<b></b> <span class='muted'></span>"; head.querySelector("b").textContent = s.label; head.querySelector("span").textContent = s.hint;
+    const prev = document.createElement("div"); prev.className = "prev"; if (draft[s.key]) prev.style.backgroundImage = "url(" + JSON.stringify(draft["_" + s.key] || raw(draft[s.key])) + ")";
+    const info = document.createElement("div"); info.className = "muted"; info.style.fontSize = "12px"; info.textContent = draft[s.key] || "no image";
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/png,image/jpeg,image/webp,image/gif";
+    inp.onchange = () => inp.files[0] && upload(s.key, inp.files[0], info);
+    const rm = document.createElement("button"); rm.type = "button"; rm.textContent = "Remove"; rm.className = "danger"; rm.hidden = !draft[s.key];
+    rm.onclick = () => { delete draft[s.key]; delete draft["_" + s.key]; renderSlots(); };
+    d.append(head, prev, info, inp, rm); box.append(d);
+  }
+}
+async function toWebp(file) {
+  if (file.type === "image/gif" || file.type === "image/webp") return { blob: file, ext: file.type.split("/")[1] };
+  const bmp = await createImageBitmap(file); const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+  c.getContext("2d").drawImage(bmp, 0, 0);
+  const blob = await new Promise((r) => c.toBlob(r, "image/webp", 0.86));
+  return blob && blob.size < file.size ? { blob, ext: "webp", w: bmp.width, h: bmp.height } : { blob: file, ext: file.type === "image/png" ? "png" : "jpg", w: bmp.width, h: bmp.height };
+}
+async function upload(slot, file, info) {
+  const ok = $("#ok"); ok.disabled = true; info.textContent = "Uploading...";
+  try {
+    const { blob, ext, w, h } = await toWebp(file);
+    if (blob.size > 1024 * 1024) throw new Error("image over 1 MB after compression");
+    const bytes = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const id = draft.id || slugify(($("#form").name.value || $("#form").game.value || "campaign"));
+    const path = "img/" + id + "-" + slot + "-" + Date.now().toString(36) + "." + ext;
+    await gh("/contents/" + path, { method: "PUT", body: JSON.stringify({ message: "ads: upload " + path, content: btoa(bin), branch: repo.branch }) });
+    draft[slot] = path; draft["_" + slot] = URL.createObjectURL(blob); renderSlots();
+    toast("Uploaded " + (w ? w + "x" + h + ", " : "") + Math.round(blob.size / 1024) + " KB");
+  } catch (e) { info.textContent = "Upload failed: " + e.message; } finally { ok.disabled = false; }
+}
+$("#form").addEventListener("submit", (ev) => {
+  if (ev.submitter && ev.submitter.value !== "ok") return;
+  const f = $("#form");
+  const c = { ...draft, name: f.name.value.trim(), game: slugify(f.game.value), weight: Math.max(0, +f.weight.value || 0), active: f.active.checked,
+    link: f.link.value.trim(), cta: f.cta.value.trim() || undefined, hosts: csv(f.hosts.value), start: f.start.value || undefined, end: f.end.value || undefined,
+    formats: ["banner", "interstitial", "rewarded"].filter((k) => f["f_" + k].checked) };
+  for (const k of Object.keys(c)) if (k.startsWith("_") || c[k] === undefined || (Array.isArray(c[k]) && !c[k].length)) delete c[k];
+  if (c.formats && c.formats.length === 3) delete c.formats;
+  if (!c.banner && !c.portrait && !c.landscape) { ev.preventDefault(); toast("Add at least one image"); return; }
+  if (!c.id) { let id = slugify(c.name || c.game), n = 2; while (feed.campaigns.some((x) => x.id === id)) id = slugify(c.name || c.game) + "-" + n++; c.id = id; }
+  if (editing == null) feed.campaigns.push(c); else feed.campaigns[editing] = c;
+  touch(); render();
+});
+$("#del").onclick = () => { if (editing != null && confirm("Delete this campaign? (Its images stay in the repo.)")) { feed.campaigns.splice(editing, 1); $("#dlg").close(); touch(); render(); } };
+$("#add").onclick = () => openEditor(null);
+for (const [id, fn] of [["#sEnabled", (e) => (feed.enabled = e.target.checked)], ["#sRewarded", (e) => (feed.rewardedSec = Math.min(30, Math.max(0, +e.target.value || 0)))],
+  ["#sClose", (e) => (feed.closeSec = Math.min(15, Math.max(0, +e.target.value || 0)))], ["#sOff", (e) => { feed.off = csv(e.target.value); if (!feed.off.length) delete feed.off; }]])
+  $(id).addEventListener("change", (e) => { fn(e); touch(); });
+
+$("#save").onclick = async () => {
+  const btn = $("#save"); btn.disabled = true;
+  try {
+    feed.version = 1; feed.updatedAt = new Date().toISOString();
+    const r = await gh("/contents/ads.json", { method: "PUT", body: JSON.stringify({ message: "ads: update campaigns", content: b64(JSON.stringify(feed, null, 2) + "\n"), sha, branch: repo.branch }) });
+    sha = r.content.sha; dirty = false; render(); toast("Published. Live in about a minute.");
+  } catch (e) { toast(e.status === 409 ? "Changed elsewhere: reload the page" : "Publish failed: " + e.message, 5000); }
+  finally { btn.disabled = false; }
+};
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+async function enter() {
+  $("#gateErr").textContent = "";
+  try { await load(); $("#gate").hidden = true; $("#app").hidden = false; $("#lock").hidden = false; $("#who").textContent = repo.owner + "/" + repo.repo; }
+  catch (e) { $("#gate").hidden = false; $("#app").hidden = true; $("#gateErr").textContent = e.status === 401 || e.status === 403 || e.status === 404 ? "Key refused or no access to " + repo.owner + "/" + repo.repo : e.message; }
+}
+$("#enter").onclick = () => {
+  store.key = $("#key").value.trim();
+  repo = { owner: $("#owner").value.trim() || repo.owner, repo: $("#repo").value.trim() || repo.repo, branch: $("#branch").value.trim() || "main" };
+  localStorage.setItem("mgk-ads-repo", JSON.stringify(repo)); enter();
+};
+$("#key").addEventListener("keydown", (e) => e.key === "Enter" && $("#enter").click());
+$("#lock").onclick = () => { if (dirty && !confirm("Discard unpublished changes?")) return; store.key = ""; dirty = false; location.reload(); };
+$("#owner").value = repo.owner; $("#repo").value = repo.repo; $("#branch").value = repo.branch;
+if (store.key) enter(); else $("#gate").hidden = false;
+</script>
+</body>
+</html>
