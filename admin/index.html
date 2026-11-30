@@ -64,7 +64,7 @@
       <label class="inline"><input type="checkbox" id="sEnabled"> House ads on</label>
       <label>Rewarded runs (s)<input id="sRewarded" type="number" min="0" max="30"></label>
       <label>Interstitial close after (s)<input id="sClose" type="number" min="0" max="15"></label>
-      <label style="flex:2 1 260px">Games with no house ads (slugs, comma)<input id="sOff" placeholder="nightfall, coinhop"></label>
+      <label style="flex:2 1 260px">Games with no house ads (appIds, comma)<input id="sOff" placeholder="com.magikongames.mergeboundidledefense"></label>
     </div>
   </section>
   <div class="row" style="margin-bottom:12px; align-items:center">
@@ -81,7 +81,7 @@
     <h2 style="margin-top:0" id="dlgTitle">Campaign</h2>
     <div class="row">
       <label>Name<input name="cname" required placeholder="Mergebound spring"></label>
-      <label>Promoted game (slug)<input name="game" required list="games" placeholder="mergebound"></label>
+      <label>Promoted game (appId)<input name="game" required list="games" pattern="[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}" title="Reverse domain, e.g. com.magikongames.mergeboundidledefense" placeholder="com.magikongames.mergeboundidledefense"></label>
       <label>Weight<input name="weight" type="number" min="0" step="1" value="1"></label>
       <label class="inline"><input type="checkbox" name="active" checked> Active</label>
     </div>
@@ -90,7 +90,7 @@
       <label>Button text<input name="cta" placeholder="Play"></label>
     </div>
     <div class="row" style="margin-top:10px">
-      <label>Shown in games (slugs, empty = all)<input name="hosts" placeholder=""></label>
+      <label>Shown in games (appIds, empty = all)<input name="hosts" placeholder=""></label>
       <label>Start<input name="start" type="date"></label>
       <label>End<input name="end" type="date"></label>
     </div>
@@ -216,7 +216,7 @@ async function upload(slot, file, info) {
 $("#form").addEventListener("submit", (ev) => {
   if (ev.submitter && ev.submitter.value !== "ok") return;
   const f = $("#form");
-  const c = { ...draft, name: f.cname.value.trim(), game: slugify(f.game.value), weight: Math.max(0, +f.weight.value || 0), active: f.active.checked,
+  const c = { ...draft, name: f.cname.value.trim(), game: f.game.value.trim(), weight: Math.max(0, +f.weight.value || 0), active: f.active.checked,
     link: f.link.value.trim(), cta: f.cta.value.trim() || undefined, hosts: csv(f.hosts.value), start: f.start.value || undefined, end: f.end.value || undefined,
     formats: ["banner", "interstitial", "rewarded"].filter((k) => f["f_" + k].checked) };
   for (const k of Object.keys(c)) if (k.startsWith("_") || c[k] === undefined || (Array.isArray(c[k]) && !c[k].length)) delete c[k];

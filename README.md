@@ -23,9 +23,9 @@ The key stays in the browser (localStorage). Anyone with it can edit the feed, s
   "enabled": true,
   "rewardedSec": 5,
   "closeSec": 3,
-  "off": ["some-game"],
+  "off": ["com.magikongames.some-game"],
   "campaigns": [{
-    "id": "mergebound", "name": "Mergebound", "game": "mergebound", "active": true, "weight": 1,
+    "id": "mergebound", "name": "Mergebound", "game": "com.magikongames.mergeboundidledefense", "active": true, "weight": 1,
     "link": "https://short.link/mb", "cta": "Play",
     "banner": "img/mergebound-banner.webp", "portrait": "img/mergebound-portrait.webp", "landscape": "img/mergebound-landscape.webp",
     "formats": ["banner", "interstitial", "rewarded"], "hosts": [], "start": "2026-12-01", "end": "2027-01-01"
@@ -33,8 +33,8 @@ The key stays in the browser (localStorage). Anyone with it can edit the feed, s
 }
 ```
 
-- `game`: slug of the promoted game; never shown inside that game.
-- `hosts`: games that may show it (empty: all). `off`: games that show no house ads.
+- `game`: appId of the promoted game (`config.appId`, e.g. `com.magikongames.mergeboundidledefense`); never shown inside that game.
+- `hosts`: appIds of games that may show it (empty: all). `off`: appIds of games that show no house ads.
 - `formats`: default every format with art (banner needs `banner`; interstitial and rewarded need `portrait` or `landscape`).
 - `weight`: share among eligible campaigns.
 
